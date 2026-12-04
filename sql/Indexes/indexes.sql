@@ -1,3 +1,9 @@
+
+DROP INDEX IF EXISTS exams.time_slot_center_type_cat_start_idx;
+DROP INDEX IF EXISTS exams.registrations_slot_active_idx;
+DROP INDEX IF EXISTS exams.registrations_candidate_idx;
+DROP INDEX IF EXISTS exams.time_slot_type_start_idx;
+
 -- I1: Q1, пошук слотів за центром, типом, категорією й періодом
 CREATE INDEX time_slot_center_type_cat_start_idx
     ON exams.time_slot (center_id, exam_type, category_code, starts_at);

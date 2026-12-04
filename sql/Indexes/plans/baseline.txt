@@ -1,0 +1,186 @@
+﻿SET
+ANALYZE
+=== Індекси
+       indexrelname        |  bytes  
+---------------------------+---------
+ attempt_pkey              | 1105920
+ attempt_reg_id_key        | 1105920
+ candidates_pkey           |  352256
+ category_pkey             |   16384
+ examination_center_pkey   |   16384
+ examiner_category_pkey    |   32768
+ examiners_pkey            |   16384
+ medical_certificate_pkey  |  385024
+ payment_pkey              | 1228800
+ registrations_pkey        | 1302528
+ time_slot_pkey            | 1056768
+ training_certificate_pkey |  655360
+ unique_rnokpp             |  622592
+(13 rows)
+
+=== Q1
+                                                                                                                                           QUERY PLAN                                                                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=2647.18..2647.64 rows=14 width=112) (actual time=24.638..24.669 rows=25.00 loops=1)
+   Group Key: fs.slot_date, fs.center_id, c.address
+   Buffers: shared hit=862
+   ->  Sort  (cost=2647.18..2647.22 rows=14 width=72) (actual time=24.626..24.634 rows=25.00 loops=1)
+         Sort Key: fs.slot_date, fs.center_id, c.address
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=862
+         ->  Merge Join  (cost=2646.55..2646.91 rows=14 width=72) (actual time=24.597..24.613 rows=25.00 loops=1)
+               Merge Cond: (fs.center_id = c.center_id)
+               Buffers: shared hit=862
+               ->  Sort  (cost=2644.52..2644.55 rows=14 width=16) (actual time=24.544..24.552 rows=25.00 loops=1)
+                     Sort Key: fs.center_id
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=861
+                     ->  Subquery Scan on fs  (cost=2643.76..2644.25 rows=14 width=16) (actual time=24.484..24.539 rows=25.00 loops=1)
+                           Buffers: shared hit=861
+                           ->  GroupAggregate  (cost=2643.76..2644.11 rows=14 width=40) (actual time=24.482..24.533 rows=25.00 loops=1)
+                                 Group Key: s.slot_id
+                                 Buffers: shared hit=861
+                                 ->  Sort  (cost=2643.76..2643.80 rows=14 width=24) (actual time=24.457..24.468 rows=61.00 loops=1)
+                                       Sort Key: s.slot_id
+                                       Sort Method: quicksort  Memory: 27kB
+                                       Buffers: shared hit=861
+                                       ->  Hash Join  (cost=1314.23..2643.50 rows=14 width=24) (actual time=7.482..24.422 rows=61.00 loops=1)
+                                             Hash Cond: (s.center_id = c_1.center_id)
+                                             Buffers: shared hit=861
+                                             ->  Hash Right Join  (cost=1312.83..2641.49 rows=200 width=24) (actual time=7.449..24.293 rows=321.00 loops=1)
+                                                   Hash Cond: (r.slot_id = s.slot_id)
+                                                   Buffers: shared hit=860
+                                                   ->  Seq Scan on registrations r  (cost=0.00..1189.44 rows=53032 width=8) (actual time=0.021..10.789 rows=53135.00 loops=1)
+                                                         Filter: ((status)::text <> 'cancelled'::text)
+                                                         Rows Removed by Filter: 4100
+                                                         Buffers: shared hit=474
+                                                   ->  Hash  (cost=1310.66..1310.66 rows=174 width=20) (actual time=7.327..7.327 rows=198.00 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                                         Buffers: shared hit=386
+                                                         ->  Seq Scan on time_slot s  (cost=0.00..1310.66 rows=174 width=20) (actual time=0.051..7.212 rows=198.00 loops=1)
+                                                               Filter: ((starts_at >= '2026-12-09 22:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-31 22:00:00+00'::timestamp with time zone) AND ((exam_type)::text = 'theory'::text) AND ((category_code)::text = 'B'::text))
+                                                               Rows Removed by Filter: 46035
+                                                               Buffers: shared hit=386
+                                             ->  Hash  (cost=1.38..1.38 rows=2 width=4) (actual time=0.025..0.026 rows=3.00 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   Buffers: shared hit=1
+                                                   ->  Seq Scan on examination_center c_1  (cost=0.00..1.38 rows=2 width=4) (actual time=0.016..0.021 rows=3.00 loops=1)
+                                                         Filter: ((address)::text ~~ 'м. Київ,%'::text)
+                                                         Rows Removed by Filter: 27
+                                                         Buffers: shared hit=1
+               ->  Sort  (cost=2.04..2.11 rows=30 width=60) (actual time=0.047..0.047 rows=3.00 loops=1)
+                     Sort Key: c.center_id
+                     Sort Method: quicksort  Memory: 27kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on examination_center c  (cost=0.00..1.30 rows=30 width=60) (actual time=0.022..0.027 rows=30.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=131
+ Planning Time: 1.099 ms
+ Execution Time: 24.864 ms
+(57 rows)
+
+=== Q2
+                                                                                                            QUERY PLAN                                                                                                            
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Subquery Scan on cc  (cost=311.93..6144.59 rows=4 width=127) (actual time=21.553..21.563 rows=1.00 loops=1)
+   Buffers: shared hit=778
+   ->  GroupAggregate  (cost=311.93..6144.55 rows=4 width=99) (actual time=21.549..21.557 rows=1.00 loops=1)
+         Group Key: cat.code, c.candidate_id
+         Buffers: shared hit=778
+         ->  Incremental Sort  (cost=311.93..1220.76 rows=4 width=99) (actual time=16.278..16.286 rows=6.00 loops=1)
+               Sort Key: cat.code, c.candidate_id
+               Presorted Key: cat.code
+               Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+               Buffers: shared hit=512
+               ->  Nested Loop  (cost=9.03..1220.58 rows=4 width=99) (actual time=16.242..16.268 rows=6.00 loops=1)
+                     Join Filter: ((cat.code)::text = (s.category_code)::text)
+                     Rows Removed by Join Filter: 54
+                     Buffers: shared hit=512
+                     ->  Index Scan using category_pkey on category cat  (cost=0.14..12.29 rows=10 width=5) (actual time=0.004..0.008 rows=10.00 loops=1)
+                           Index Searches: 1
+                           Buffers: shared hit=2
+                     ->  Materialize  (cost=8.89..1207.70 rows=4 width=96) (actual time=1.465..1.624 rows=6.00 loops=10)
+                           Storage: Memory  Maximum Storage: 17kB
+                           Buffers: shared hit=510
+                           ->  Nested Loop Left Join  (cost=8.89..1207.68 rows=4 width=96) (actual time=14.647..16.218 rows=6.00 loops=1)
+                                 Buffers: shared hit=510
+                                 ->  Nested Loop  (cost=8.60..1206.33 rows=4 width=89) (actual time=14.633..16.190 rows=6.00 loops=1)
+                                       Buffers: shared hit=495
+                                       ->  Hash Join  (cost=8.31..1204.95 rows=4 width=83) (actual time=14.599..16.133 rows=6.00 loops=1)
+                                             Hash Cond: (r.candidate_id = c.candidate_id)
+                                             Buffers: shared hit=477
+                                             ->  Seq Scan on registrations r  (cost=0.00..1046.35 rows=57235 width=20) (actual time=0.013..6.876 rows=57235.00 loops=1)
+                                                   Buffers: shared hit=474
+                                             ->  Hash  (cost=8.30..8.30 rows=1 width=67) (actual time=0.018..0.020 rows=1.00 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   Buffers: shared hit=3
+                                                   ->  Index Scan using unique_rnokpp on candidates c  (cost=0.29..8.30 rows=1 width=67) (actual time=0.014..0.015 rows=1.00 loops=1)
+                                                         Index Cond: ((rnokpp)::text = '3548084650'::text)
+                                                         Index Searches: 1
+                                                         Buffers: shared hit=3
+                                       ->  Index Scan using time_slot_pkey on time_slot s  (cost=0.29..0.34 rows=1 width=14) (actual time=0.007..0.007 rows=1.00 loops=6)
+                                             Index Cond: (slot_id = r.slot_id)
+                                             Index Searches: 6
+                                             Buffers: shared hit=18
+                                 ->  Index Scan using attempt_reg_id_key on attempt a  (cost=0.29..0.34 rows=1 width=15) (actual time=0.003..0.003 rows=0.50 loops=6)
+                                       Index Cond: (reg_id = r.reg_id)
+                                       Index Searches: 6
+                                       Buffers: shared hit=15
+         SubPlan 1
+           ->  Seq Scan on medical_certificate mc  (cost=0.00..378.91 rows=1 width=0) (actual time=1.954..1.954 rows=1.00 loops=1)
+                 Filter: ((issued_at <= ('2026-12-15'::date)) AND (valid_until >= ('2026-12-15'::date)) AND (candidate_id = c.candidate_id))
+                 Rows Removed by Filter: 14478
+                 Buffers: shared hit=80
+         SubPlan 2
+           ->  Seq Scan on training_certificate tc  (cost=0.00..851.99 rows=1 width=0) (actual time=3.289..3.290 rows=1.00 loops=1)
+                 Filter: ((issued_at <= ('2026-12-15'::date)) AND (valid_until >= ('2026-12-15'::date)) AND (candidate_id = c.candidate_id) AND ((category_code)::text = (cat.code)::text) AND ((kind)::text = 'practice'::text))
+                 Rows Removed by Filter: 25075
+                 Buffers: shared hit=186
+ Planning:
+   Buffers: shared hit=127
+ Planning Time: 1.956 ms
+ Execution Time: 21.679 ms
+(58 rows)
+
+=== Q3
+                                                                                                              QUERY PLAN                                                                                                               
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4980.15..4991.38 rows=4493 width=170) (actual time=119.524..119.866 rows=3648.00 loops=1)
+   Sort Key: an.center_id, an.category_code, an.month
+   Sort Method: quicksort  Memory: 422kB
+   Buffers: shared hit=1172
+   ->  Subquery Scan on an  (cost=4505.38..4707.57 rows=4493 width=170) (actual time=107.705..114.232 rows=3648.00 loops=1)
+         Buffers: shared hit=1172
+         ->  HashAggregate  (cost=4505.38..4595.24 rows=4493 width=106) (actual time=107.700..110.836 rows=3648.00 loops=1)
+               Group Key: s.center_id, s.category_code, (date_trunc('month'::text, (s.starts_at AT TIME ZONE 'Europe/Kyiv'::text)))::date
+               Batches: 1  Memory Usage: 1169kB
+               Buffers: shared hit=1172
+               ->  Hash Right Join  (cost=2888.41..4116.58 rows=15552 width=35) (actual time=48.503..91.397 rows=21792.00 loops=1)
+                     Hash Cond: (a.reg_id = r.reg_id)
+                     Buffers: shared hit=1172
+                     ->  Seq Scan on attempt a  (cost=0.00..797.53 rows=48553 width=17) (actual time=0.019..5.048 rows=48553.00 loops=1)
+                           Buffers: shared hit=312
+                     ->  Hash  (cost=2694.01..2694.01 rows=15552 width=26) (actual time=48.447..48.451 rows=21792.00 loops=1)
+                           Buckets: 32768 (originally 16384)  Batches: 1 (originally 1)  Memory Usage: 1553kB
+                           Buffers: shared hit=860
+                           ->  Hash Join  (cost=1368.58..2694.01 rows=15552 width=26) (actual time=13.923..42.021 rows=21792.00 loops=1)
+                                 Hash Cond: (r.slot_id = s.slot_id)
+                                 Buffers: shared hit=860
+                                 ->  Seq Scan on registrations r  (cost=0.00..1189.44 rows=51803 width=16) (actual time=0.019..14.206 rows=51848.00 loops=1)
+                                       Filter: ((status)::text = ANY ('{finished,ignored}'::text[]))
+                                       Rows Removed by Filter: 5387
+                                       Buffers: shared hit=474
+                                 ->  Hash  (cost=1195.08..1195.08 rows=13880 width=18) (actual time=13.881..13.882 rows=13950.00 loops=1)
+                                       Buckets: 16384  Batches: 1  Memory Usage: 837kB
+                                       Buffers: shared hit=386
+                                       ->  Seq Scan on time_slot s  (cost=0.00..1195.08 rows=13880 width=18) (actual time=0.007..9.595 rows=13950.00 loops=1)
+                                             Filter: ((starts_at >= '2024-12-31 22:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-31 22:00:00+00'::timestamp with time zone) AND ((exam_type)::text = 'theory'::text))
+                                             Rows Removed by Filter: 32283
+                                             Buffers: shared hit=386
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.902 ms
+ Execution Time: 120.237 ms
+(36 rows)
+

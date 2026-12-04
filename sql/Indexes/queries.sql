@@ -18,8 +18,8 @@ WITH free_slot AS(
     LEFT JOIN exams.registrations r on s.slot_id = r.slot_id AND r.status != 'cancelled'
     WHERE exam_type = 'theory'
     AND category_code = 'B'
-    AND starts_at >= timestamptz '2026-12-01 00:00 Europe/Kyiv'
-    AND starts_at < timestamptz '2027-01-01 00:00 Europe/Kyiv'
+    AND starts_at >= timestamptz '2026-12-10 00:00 Europe/Kyiv'
+    AND starts_at <  timestamptz '2027-01-01 00:00 Europe/Kyiv'
     AND c.address LIKE 'м. Київ,%'
     GROUP BY s.slot_id, s.center_id, s.starts_at, s.capacity
 )SELECT fs.center_id, 
@@ -44,7 +44,7 @@ ORDER BY fs.slot_date ASC, fs.center_id ASC;
 --   5) вік не менший за min_age категорії
 
 WITH params AS (
-    SELECT DATE '2026-12-15' AS check_date, '3883609839'::varchar AS check_rnokpp
+    SELECT DATE '2026-12-15' AS check_date, '3548084650'::varchar AS check_rnokpp
 ),  
 candidate_card AS(
     SELECT c.candidate_id, c.rnokpp, c.full_name, cat.code AS category_code, 
@@ -97,8 +97,8 @@ ORDER BY cc.category_code ASC;
 --   - якщо спроб не було, pass_rate = NULL    
 WITH params AS (
     SELECT 
-    timestamptz '2026-09-01 00:00 Europe/Kyiv' AS start_date, 
-    timestamptz '2026-12-01 00:00 Europe/Kyiv' AS end_date,
+    timestamptz '2025-01-01 00:00 Europe/Kyiv' AS start_date, 
+    timestamptz '2027-01-01 00:00 Europe/Kyiv' AS end_date,
     'theory' AS exam_type
 ), analysis AS(
     SELECT s.center_id, s.category_code, p.exam_type, 
