@@ -108,3 +108,17 @@ CREATE TABLE exams.attempt(
     errors_count smallint
 );
 
+CREATE TABLE exams.examiner_availability(
+    slot_id integer
+        CONSTRAINT slot_id_fk REFERENCES exams.time_slot (slot_id),
+    examiner_id integer
+        CONSTRAINT examiner_id_fk REFERENCES exams.examiners (examiner_id),
+    PRIMARY KEY (slot_id, examiner_id),
+    category_code varchar NOT NULL,
+    PRIMARY KEY (slot_id, examiner_id),
+    CONSTRAINT avail_slot_cat_fk FOREIGN KEY (slot_id, category_code)
+        REFERENCES exams.time_slot (slot_id, category_code),
+    CONSTRAINT avail_examiner_cat_fk FOREIGN KEY (examiner_id, category_code)
+        REFERENCES exams.examiner_category (examiner_id, category_code)
+
+);
