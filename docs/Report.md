@@ -25,54 +25,88 @@ or error cases with expected and observed results. Map at least four business qu
 
 ## Transaction and concurrency
 
+## Transaction and concurrency
 
-Booking is one transaction (`sql/transactions/book.sql`). Two changes must succeed together:
+Three transactions cover the life of a registration. Each one changes several tables or rows that must
+change together, so each runs as `BEGIN ... COMMIT` with the key row locked first (`SELECT ... FOR UPDATE`).
+The checks are written as CTEs. If any check fails, the data-modifying statement changes 0 rows and nothing is saved.
 
-| # | Change | Table |
+| File | Transaction | Changes that must succeed together |
 |---|---|---|
-| 1 | Candidate gets a place in the slot | `exams.registrations` |
-| 2 | Candidate pays for the place | `exams.payment` |
+| `sql/transactions/registration.sql` | Candidate books a slot | `time_slot.capacity - 1` and a new row in `registrations` |
+| `sql/transactions/cancel.sql` | Candidate cancels a registration | delete the row in `payment`, delete the row in `registrations`, `time_slot.capacity + 1` |
+| `sql/transactions/attempt.sql` | Registration becomes an exam attempt | new row in `attempt` and `registrations.status = 'finished'` |
 
-If the registration is not created, the payment must not exist either. One statement guarantees this:
-a data-modifying CTE `accepted` inserts the registration and `RETURNING` passes its `reg_id` to the payment
-insert. The registration is created only if the slot is in the future, has a free place, and the candidate
-is not already registered for it. Otherwise the CTE returns 0 rows and no payment is inserted.
+### Rules checked inside the transactions
 
-Tests are in `sql/transactions/tests.sql` (Setup SQL, Expected result, Operation, Assertion SQL with
-`actual / expected / pass`).
-
-| Case | Situation | State after | Outcome |
+| Transaction | Rule | How it is checked | Fails when |
 |---|---|---|---|
-| 1 | Normal booking, candidate 900001 | 1 registration, 1 payment | COMMIT |
-| 2 | Same candidate books the same slot again | still 1 registration, 1 payment | 0 rows, nothing inserted |
-| 3 | Slot is full, candidate 900002 books | 0 registrations for 900002 | 0 rows, no payment |
-| 5 | Booking, then ROLLBACK | before ROLLBACK 1 and 1, after 0 and 0 | no partial result |
-| 6 | Error inside the transaction (capacity = -1 violates CHECK `capacity_nonnegative`, SQLSTATE 23514) | nothing saved, retry succeeds | no partial result |
+| registration | The slot has a free place | `capacity > 0` in CTE `new_slot` | capacity is 0 |
+| registration | Limit of registrations per calendar month | CTE `month_count`, condition `n_reg <= 4` | the candidate already has more than 4 registrations in this month |
+| registration | At least 10 days between exams | CTE `too_close`, condition `NOT EXISTS` | an active or finished registration is within 10 days of the new slot |
+| cancel | Only an active registration, before the slot starts | `status = 'active'` and `starts_at > now()` in CTE `target` | registration is finished, cancelled or the slot has started |
+| attempt | Registration is active (not cancelled) | `status = 'active'` in CTE `reg` | registration is cancelled, finished or ignored |
+| attempt | Valid medical certificate on the exam date | CTE `medical` | certificate is missing or expired |
+| attempt | Training certificate (driving school) for this category and exam type, valid on the exam date | CTE `training` | certificate is missing or expired |
+| attempt | The registration is paid | CTE `paid` | no payment row |
 
-### Concurrency: two candidates take the last place
+Sources and assumptions: the 10-day interval and the monthly limit follow the МВС guidance on e-booking
+(https://hsc.gov.ua/2026/06/23/zapis-na-ispiti-v-servisnih-tsentrah-mvs-shho-varto-znati-pro-obmezhennya-v-sistemi-e-zapisu/).
+
+### Results
+
+| Case | Transaction | Situation | State after |
+|---|---|---|---|
+| 1 | registration | all checks pass | 1 new registration, capacity 1 -> 0 |
+| 2 | registration | the same booking is run again | nothing changes (capacity is already 0) |
+| 3 | registration | monthly limit reached / a registration within 10 days of the slot | 0 rows inserted, capacity unchanged |
+| 4 | cancel | active paid registration, slot in the future | registration and payment deleted, capacity + 1 |
+| 5 | cancel | registration is already finished | nothing changes |
+| 6 | attempt | active, paid, both certificates valid | 1 attempt, status `finished` |
+| 7 | attempt | expired medical certificate / no training certificate / no payment / cancelled registration | no attempt, status unchanged |
+
+### Rollback after an error
+
+If the `INSERT` into `registrations` fails after the capacity was already decreased (for example the key
+`reg_id` is already used, error `duplicate key value violates unique constraint "registrations_pkey"`),
+the transaction is aborted. After `ROLLBACK` the capacity of the slot is back to its old value and no
+registration exists, so there is no partial result: a place is never taken without a registration.
+
+### Concurrency
+
+**1. Two candidates take the last place** (`registration.sql`)
 
 | | |
 |---|---|
 | Threatened rule | A slot must not have more registrations than its capacity (no overbooking) |
-| Participants | A: candidate 900001, B: candidate 900002, same slot 900001 |
-| Protection | Read Committed + row lock `SELECT ... FOR UPDATE` on the `exams.time_slot` row |
-| Behaviour | B waits until A finishes, then sees A's registration |
+| Participants | A and B book the same slot, one place left |
+| Protection | Read Committed + row lock `SELECT ... FOR UPDATE` on the `time_slot` row, as a separate first statement |
+| Behaviour | B waits until A finishes, then sees capacity 0 |
 
-| Phase | A (candidate 900001) | B (candidate 900002) |
+| Phase | A | B |
 |---|---|---|
-| 1 | `BEGIN`, `SELECT ... FOR UPDATE` (lock acquired), CTE registers 900001 and adds payment | `BEGIN`, `SELECT ... FOR UPDATE` **waits** (`wait_event_type = Lock`) |
-| 2 | `COMMIT` (lock released) | the `SELECT` continues, B now sees A's registration |
-| 3 | done | CTE: no free place, returns 0 rows, no payment; `COMMIT` |
+| 1 | `BEGIN`, `SELECT ... FOR UPDATE` (lock acquired), CTE: capacity 1 -> 0, registration inserted | `BEGIN`, `SELECT ... FOR UPDATE` **waits** (`wait_event_type = Lock`) |
+| 2 | `COMMIT` (lock released) | the `SELECT` continues |
+| 3 | done | CTE: `capacity > 0` is false, 0 rows changed; `COMMIT` |
 
-Result: exactly one candidate is registered and paid (900001), candidate 900002 is rejected.
-Without the lock both transactions would count the free places at the same time, both would see one
-free place and both would register (overbooking). While B waits, `observe.sql` shows B with
-`wait_event_type = Lock` and A as `idle in transaction`.
+Only one candidate gets the place. Without the lock both transactions would read capacity 1 and both would
+register which is overbooking. The lock is a separate statement, so the CTE that follows gets a new snapshot and
+already sees A's committed change.
 
-Assertion for case 4 (`tests.sql`): 900001 has 1 registration, 900002 has 0, the slot has 1 payment.
+**2. Cancellation and recording the attempt at the same time** (`cancel.sql`, `attempt.sql`)
 
+| | |
+|---|---|
+| Threatened rule | A registration must not be both deleted and finished |
+| Protection | both transactions start with `SELECT ... FROM registrations WHERE reg_id = ... FOR UPDATE` |
+| Behaviour | the second transaction waits, then checks the new state |
 
+| If the first one is | The second one then |
+|---|---|
+| `attempt` (status becomes `finished`) | `cancel` finds no active registration and changes nothing |
+| `cancel` (registration deleted) | `attempt` finds no registration and changes nothing |
 
+The two transactions take locks in the same order (registration first), so they cannot block each other in a deadlock.
 ## Workload and performance
 
 Describe data size and distribution, important operations, and workload priorities.
