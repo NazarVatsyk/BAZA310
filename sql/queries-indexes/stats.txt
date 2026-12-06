@@ -1,0 +1,9 @@
+ANALYZE
+  table_name   | rows  | table_bytes 
+---------------+-------+-------------
+ attempt       | 48553 |     2555904
+ payment       | 54078 |     2826240
+ registrations | 57235 |     3883008
+ time_slot     | 46233 |     3162112
+(4 rows)
+
