@@ -245,7 +245,7 @@ The queries, indexes and measurements are in `sql/indexing/`.
 
 Q1–Q3 are in `queries_1-3.sql`, Q4–Q6 in `queries_4-6.sql`.
 
-**Data:** `registrations` 57 235 rows, `payment` 54 078, `attempt` 48 553, `time_slot` 46 233.
+**Data:** `registrations` 57 236 rows (57 235 from the seed plus test registration 57236 from the transaction tests), `payment` 54 078, `attempt` 48 553, `time_slot` 46 233.
 **Workload:** Q1, Q2, Q6 run often and select a small slice; Q3–Q5 are periodic reports over wide date ranges.
 Inserts into `registrations` and `payment` are frequent, so each index has a write cost.
 
@@ -267,31 +267,32 @@ I1–I4 are in `indexes_1-3.sql`, I5–I9 in `indexes_4-6.sql`.
 
 ### Results
 
-Measured on the current schema (PostgreSQL 16.15) with `sql/indexing/measure_1-3.sql` and `sql/indexing/measure_4-6.sql`:
-one warm-up run, then 15 runs; time is the median. Each part was measured with only its own indexes.
+Measured on the current schema (PostgreSQL 18.6) with `sql/indexing/measure_1-3.sql` and `sql/indexing/measure_4-6.sql`:
+`ANALYZE`, then one `EXPLAIN (ANALYZE, BUFFERS)` run of each query; time is its `Execution Time`, buffers are the
+shared buffers of the top plan node. Each part was measured with only its own indexes.
 Plans are in `sql/indexing/plans/`, query outputs in `sql/indexing/results/`.
 
 | Query | Time (ms) | Buffers | Main plan change |
 | --- | --- | --- | --- |
-| Q1 | 10.3 → 0.36 | 862 → 144 | Seq Scan on `time_slot`, `registrations` → I1 (Bitmap Index Scan) + I2 (Index Scan) |
-| Q2 | 15.6 → 8.2 | 811 → 351 | Seq Scan on `registrations` → Index Scan on I3 |
-| Q3 | 51.4 → 48.7 | 1172 → 1187 | Seq Scan on `time_slot` → Bitmap Index Scan on I4, same 386 heap pages |
-| Q4 | 32.2 → 30.0 | 1205 → 1234 | Seq Scan on `payment` → Bitmap Scan on I5 |
-| Q5 | 31.0 → 27.2 | 1176 → 1183 | Seq Scan on `time_slot` → Bitmap Scan on I6 |
-| Q6 | 13.0 → 10.4 | 3347 → 3321 | Seq Scan on `registrations` → Bitmap Scan on I8; I9 not used |
+| Q1 | 11.8 → 0.35 | 862 → 144 | Seq Scan on `time_slot`, `registrations` → I1 (Bitmap Index Scan) + I2 (Index Scan) |
+| Q2 | 9.2 → 4.3 | 778 → 306 | Seq Scan on `registrations` → Index Scan on I3 |
+| Q3 | 64.2 → 63.0 | 1172 → 1187 | Seq Scan on `time_slot` → Bitmap Index Scan on I4, same 386 heap pages |
+| Q4 | 34.4 → 39.3 | 1205 → 1234 | Seq Scan on `payment` → Bitmap Scan on I5 |
+| Q5 | 28.6 → 32.8 | 1176 → 1183 | Seq Scan on `time_slot` → Bitmap Scan on I6 |
+| Q6 | 15.9 → 13.1 | 3355 → 3329 | Seq Scan on `registrations` → Bitmap Scan on I8; I9 not used |
 
 Results of all queries with and without indexes are the same (`diff` of `results/before_*` and `results/after_*` is empty).
 
 **Q1.** Without indexes all 46 233 slots were read to find 198. With I1 and I2 only the slots of 3 Kyiv centers
-and their registrations are read: 6× fewer buffers, ~28× faster.
+and their registrations are read: 6× fewer buffers, ~34× faster.
 
-**Q2.** Without I3 all 57 235 registrations were read to find 6. Now the slowest part is the certificate `EXISTS`
-checks (300 of 351 buffers): `medical_certificate` and `training_certificate` have no index on `candidate_id`.
+**Q2.** Without I3 all 57 236 registrations were read to find 6. Now the slowest part is the certificate `EXISTS`
+checks (266 of 306 buffers): `medical_certificate` and `training_certificate` have no index on `candidate_id`.
 
 **Q3, Q4, Q5.** Wide date ranges: matching rows are on almost every heap page, so the index adds reads
-instead of saving them. The 5–12% time difference is within run-to-run noise.
+instead of saving them: buffers grow slightly and time does not improve (Q3 −2%, Q4 +14%, Q5 +15%, one run each).
 
-**Q6.** I8 cut the `registrations` scan from 3.7 ms to 1.2 ms. `payment` is still read fully (~4.5 ms).
+**Q6.** I8 cut the `registrations` scan from 3.2 ms to 0.6 ms. `payment` is still read fully (~4.2–4.6 ms).
 
 ### Index sizes
 

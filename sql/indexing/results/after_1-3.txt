@@ -1,4 +1,4 @@
- center_id |                  address                  | slot_date  | total_slots | free_slots | free_places 
+﻿ center_id |                  address                  | slot_date  | total_slots | free_slots | free_places 
 -----------+-------------------------------------------+------------+-------------+------------+-------------
          1 | м. Київ, вул. Василя Порика, 7            | 2026-12-11 |           1 |          1 |           9
          2 | м. Київ, вул. Новоконстянтинівська, 8     | 2026-12-11 |           1 |          1 |          10

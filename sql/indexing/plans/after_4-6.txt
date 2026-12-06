@@ -1,3 +1,5 @@
+﻿SET
+ANALYZE
 === Indexes
         indexrelname        |  bytes  
 ----------------------------+---------
@@ -26,148 +28,158 @@
 === Q4
                                                                                              QUERY PLAN                                                                                             
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Incremental Sort  (cost=3831.01..3831.66 rows=20 width=90) (actual time=28.129..28.133 rows=18 loops=1)
+ Incremental Sort  (cost=3816.74..3817.39 rows=20 width=90) (actual time=39.161..39.166 rows=18.00 loops=1)
    Sort Key: (sum(p.amount)) DESC, s.category_code, s.exam_type
    Presorted Key: (sum(p.amount))
    Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
    Buffers: shared hit=1234
-   ->  WindowAgg  (cost=3830.64..3831.04 rows=20 width=90) (actual time=28.108..28.123 rows=18 loops=1)
+   ->  WindowAgg  (cost=3816.38..3816.77 rows=20 width=90) (actual time=39.140..39.155 rows=18.00 loops=1)
+         Window: w1 AS (ORDER BY (sum(p.amount)) ROWS UNBOUNDED PRECEDING)
+         Storage: Memory  Maximum Storage: 17kB
          Buffers: shared hit=1234
-         ->  Sort  (cost=3830.64..3830.69 rows=20 width=82) (actual time=28.099..28.104 rows=18 loops=1)
+         ->  Sort  (cost=3816.37..3816.42 rows=20 width=82) (actual time=39.132..39.136 rows=18.00 loops=1)
                Sort Key: (sum(p.amount)) DESC
                Sort Method: quicksort  Memory: 26kB
                Buffers: shared hit=1234
-               ->  HashAggregate  (cost=3829.91..3830.21 rows=20 width=82) (actual time=28.081..28.092 rows=18 loops=1)
+               ->  HashAggregate  (cost=3815.63..3815.93 rows=20 width=82) (actual time=39.113..39.125 rows=18.00 loops=1)
                      Group Key: s.category_code, s.exam_type
-                     Batches: 1  Memory Usage: 32kB
+                     Batches: 1  Memory Usage: 40kB
                      Buffers: shared hit=1234
-                     ->  Hash Join  (cost=2249.33..3633.99 rows=9796 width=35) (actual time=11.647..24.441 rows=9737 loops=1)
+                     ->  Hash Join  (cost=2241.67..3623.77 rows=9593 width=35) (actual time=13.802..34.911 rows=9737.00 loops=1)
                            Hash Cond: (r.slot_id = s.slot_id)
                            Buffers: shared hit=1234
-                           ->  Hash Join  (cost=823.09..2182.03 rows=9796 width=29) (actual time=2.942..13.248 rows=9737 loops=1)
+                           ->  Hash Join  (cost=815.43..2172.35 rows=9593 width=29) (actual time=2.539..21.113 rows=9737.00 loops=1)
                                  Hash Cond: (r.reg_id = p.reg_id)
                                  Buffers: shared hit=848
-                                 ->  Seq Scan on registrations r  (cost=0.00..1046.35 rows=57235 width=16) (actual time=0.002..3.150 rows=57235 loops=1)
+                                 ->  Seq Scan on registrations r  (cost=0.00..1046.36 rows=57236 width=16) (actual time=0.006..2.698 rows=57236.00 loops=1)
                                        Buffers: shared hit=474
-                                 ->  Hash  (cost=700.64..700.64 rows=9796 width=21) (actual time=2.871..2.872 rows=9737 loops=1)
+                                 ->  Hash  (cost=695.51..695.51 rows=9593 width=21) (actual time=2.521..2.523 rows=9737.00 loops=1)
                                        Buckets: 16384  Batches: 1  Memory Usage: 699kB
                                        Buffers: shared hit=374
-                                       ->  Bitmap Heap Scan on payment p  (cost=208.70..700.64 rows=9796 width=21) (actual time=0.420..2.014 rows=9737 loops=1)
+                                       ->  Bitmap Heap Scan on payment p  (cost=206.62..695.51 rows=9593 width=21) (actual time=0.399..1.622 rows=9737.00 loops=1)
                                              Recheck Cond: ((paid_at >= '2026-07-31 21:00:00+00'::timestamp with time zone) AND (paid_at < '2026-11-30 22:00:00+00'::timestamp with time zone))
                                              Heap Blocks: exact=345
                                              Buffers: shared hit=374
-                                             ->  Bitmap Index Scan on payment_paid_at  (cost=0.00..206.25 rows=9796 width=0) (actual time=0.386..0.387 rows=9737 loops=1)
+                                             ->  Bitmap Index Scan on payment_paid_at  (cost=0.00..204.22 rows=9593 width=0) (actual time=0.356..0.356 rows=9737.00 loops=1)
                                                    Index Cond: ((paid_at >= '2026-07-31 21:00:00+00'::timestamp with time zone) AND (paid_at < '2026-11-30 22:00:00+00'::timestamp with time zone))
+                                                   Index Searches: 1
                                                    Buffers: shared hit=29
-                           ->  Hash  (cost=848.33..848.33 rows=46233 width=14) (actual time=8.642..8.643 rows=46233 loops=1)
+                           ->  Hash  (cost=848.33..848.33 rows=46233 width=14) (actual time=11.227..11.227 rows=46233.00 loops=1)
                                  Buckets: 65536  Batches: 1  Memory Usage: 2680kB
                                  Buffers: shared hit=386
-                                 ->  Seq Scan on time_slot s  (cost=0.00..848.33 rows=46233 width=14) (actual time=0.011..3.077 rows=46233 loops=1)
+                                 ->  Seq Scan on time_slot s  (cost=0.00..848.33 rows=46233 width=14) (actual time=0.005..3.577 rows=46233.00 loops=1)
                                        Buffers: shared hit=386
  Planning:
-   Buffers: shared hit=132
- Planning Time: 0.415 ms
- Execution Time: 28.189 ms
-(42 rows)
+   Buffers: shared hit=151
+ Planning Time: 0.477 ms
+ Execution Time: 39.309 ms
+(45 rows)
 
 === Q5
-                                                                                                     QUERY PLAN                                                                                                      
----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Incremental Sort  (cost=3773.29..4437.30 rows=6579 width=192) (actual time=26.245..28.356 rows=1932 loops=1)
-   Sort Key: c.center_id, (dense_rank() OVER (?)), (((s.starts_at AT TIME ZONE 'Europe/Kyiv'::text))::date)
+                                                                                                                       QUERY PLAN                                                                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=3771.48..4434.39 rows=6569 width=192) (actual time=30.328..32.398 rows=1932.00 loops=1)
+   Sort Key: c.center_id, (dense_rank() OVER w1), (((s.starts_at AT TIME ZONE 'Europe/Kyiv'::text))::date)
    Presorted Key: c.center_id
-   Full-sort Groups: 30  Sort Method: quicksort  Average Memory: 34kB  Peak Memory: 34kB
+   Full-sort Groups: 30  Sort Method: quicksort  Average Memory: 33kB  Peak Memory: 33kB
    Pre-sorted Groups: 14  Sort Method: quicksort  Average Memory: 35kB  Peak Memory: 35kB
    Buffers: shared hit=1183
-   ->  WindowAgg  (cost=3753.25..4098.65 rows=6579 width=192) (actual time=26.141..27.161 rows=1932 loops=1)
+   ->  WindowAgg  (cost=3751.48..4096.33 rows=6569 width=192) (actual time=29.920..30.992 rows=1932.00 loops=1)
+         Window: w1 AS (PARTITION BY c.center_id ORDER BY (COALESCE(sum(a.errors_count), '0'::bigint)), (((count(*) FILTER (WHERE ((a.result)::text = 'failed'::text)))::numeric / (NULLIF(count(a.attempt_id), 0))::numeric)) ROWS UNBOUNDED PRECEDING)
+         Storage: Memory  Maximum Storage: 17kB
          Buffers: shared hit=1180
-         ->  Sort  (cost=3753.25..3769.70 rows=6579 width=152) (actual time=26.132..26.221 rows=1932 loops=1)
+         ->  Sort  (cost=3751.45..3767.88 rows=6569 width=152) (actual time=29.910..30.013 rows=1932.00 loops=1)
                Sort Key: c.center_id, (COALESCE(sum(a.errors_count), '0'::bigint)) DESC, (((count(*) FILTER (WHERE ((a.result)::text = 'failed'::text)))::numeric / (NULLIF(count(a.attempt_id), 0))::numeric)) DESC
-               Sort Method: quicksort  Memory: 297kB
+               Sort Method: quicksort  Memory: 282kB
                Buffers: shared hit=1180
-               ->  HashAggregate  (cost=3155.10..3336.02 rows=6579 width=152) (actual time=24.613..25.414 rows=1932 loops=1)
+               ->  HashAggregate  (cost=3154.28..3334.93 rows=6569 width=152) (actual time=28.433..29.175 rows=1932.00 loops=1)
                      Group Key: c.center_id, ((s.starts_at AT TIME ZONE 'Europe/Kyiv'::text))::date
-                     Batches: 1  Memory Usage: 977kB
+                     Batches: 1  Memory Usage: 913kB
                      Buffers: shared hit=1180
-                     ->  Hash Join  (cost=1941.97..3039.97 rows=6579 width=77) (actual time=12.481..22.748 rows=6622 loops=1)
+                     ->  Hash Join  (cost=1941.51..3039.33 rows=6569 width=77) (actual time=11.123..25.658 rows=6622.00 loops=1)
                            Hash Cond: (s.center_id = c.center_id)
                            Buffers: shared hit=1180
-                           ->  Hash Join  (cost=1940.30..2985.69 rows=6579 width=25) (actual time=12.456..20.595 rows=6622 loops=1)
+                           ->  Hash Join  (cost=1939.83..2985.13 rows=6569 width=25) (actual time=10.957..21.521 rows=6622.00 loops=1)
                                  Hash Cond: (a.reg_id = r.reg_id)
                                  Buffers: shared hit=1179
-                                 ->  Seq Scan on attempt a  (cost=0.00..797.53 rows=48553 width=17) (actual time=0.001..2.694 rows=48553 loops=1)
+                                 ->  Seq Scan on attempt a  (cost=0.00..797.53 rows=48553 width=17) (actual time=0.004..3.062 rows=48553.00 loops=1)
                                        Buffers: shared hit=312
-                                 ->  Hash  (cost=1843.36..1843.36 rows=7755 width=16) (actual time=12.447..12.449 rows=7614 loops=1)
+                                 ->  Hash  (cost=1843.03..1843.03 rows=7744 width=16) (actual time=10.946..10.949 rows=7614.00 loops=1)
                                        Buckets: 8192  Batches: 1  Memory Usage: 421kB
                                        Buffers: shared hit=867
-                                       ->  Hash Join  (cost=646.76..1843.36 rows=7755 width=16) (actual time=2.138..11.478 rows=7614 loops=1)
+                                       ->  Hash Join  (cost=646.42..1843.03 rows=7744 width=16) (actual time=2.498..10.083 rows=7614.00 loops=1)
                                              Hash Cond: (r.slot_id = s.slot_id)
                                              Buffers: shared hit=867
-                                             ->  Seq Scan on registrations r  (cost=0.00..1046.35 rows=57235 width=8) (actual time=0.002..3.264 rows=57235 loops=1)
+                                             ->  Seq Scan on registrations r  (cost=0.00..1046.36 rows=57236 width=8) (actual time=0.003..2.484 rows=57236.00 loops=1)
                                                    Buffers: shared hit=474
-                                             ->  Hash  (cost=568.46..568.46 rows=6264 width=16) (actual time=2.128..2.129 rows=6252 loops=1)
+                                             ->  Hash  (cost=568.23..568.23 rows=6255 width=16) (actual time=2.486..2.488 rows=6252.00 loops=1)
                                                    Buckets: 8192  Batches: 1  Memory Usage: 358kB
                                                    Buffers: shared hit=393
-                                                   ->  Bitmap Heap Scan on time_slot s  (cost=88.50..568.46 rows=6264 width=16) (actual time=0.240..1.440 rows=6252 loops=1)
+                                                   ->  Bitmap Heap Scan on time_slot s  (cost=88.40..568.23 rows=6255 width=16) (actual time=0.410..1.738 rows=6252.00 loops=1)
                                                          Recheck Cond: ((starts_at >= '2026-08-31 21:00:00+00'::timestamp with time zone) AND (starts_at < '2026-11-30 22:00:00+00'::timestamp with time zone))
                                                          Heap Blocks: exact=385
                                                          Buffers: shared hit=393
-                                                         ->  Bitmap Index Scan on lot_starts_at  (cost=0.00..86.93 rows=6264 width=0) (actual time=0.206..0.206 rows=6252 loops=1)
+                                                         ->  Bitmap Index Scan on lot_starts_at  (cost=0.00..86.84 rows=6255 width=0) (actual time=0.361..0.362 rows=6252.00 loops=1)
                                                                Index Cond: ((starts_at >= '2026-08-31 21:00:00+00'::timestamp with time zone) AND (starts_at < '2026-11-30 22:00:00+00'::timestamp with time zone))
+                                                               Index Searches: 1
                                                                Buffers: shared hit=8
-                           ->  Hash  (cost=1.30..1.30 rows=30 width=60) (actual time=0.007..0.008 rows=30 loops=1)
+                           ->  Hash  (cost=1.30..1.30 rows=30 width=60) (actual time=0.020..0.020 rows=30.00 loops=1)
                                  Buckets: 1024  Batches: 1  Memory Usage: 11kB
                                  Buffers: shared hit=1
-                                 ->  Seq Scan on examination_center c  (cost=0.00..1.30 rows=30 width=60) (actual time=0.002..0.004 rows=30 loops=1)
+                                 ->  Seq Scan on examination_center c  (cost=0.00..1.30 rows=30 width=60) (actual time=0.013..0.015 rows=30.00 loops=1)
                                        Buffers: shared hit=1
  Planning:
-   Buffers: shared hit=99
- Planning Time: 0.449 ms
- Execution Time: 28.553 ms
-(51 rows)
+   Buffers: shared hit=111
+ Planning Time: 2.797 ms
+ Execution Time: 32.827 ms
+(54 rows)
 
 === Q6
-                                                                                 QUERY PLAN                                                                                  
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Sort  (cost=1565.88..1565.89 rows=1 width=172) (actual time=11.211..11.232 rows=316 loops=1)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1568.30..1568.31 rows=1 width=172) (actual time=13.054..13.071 rows=317.00 loops=1)
    Sort Key: s.starts_at, r.registered_at
-   Sort Method: quicksort  Memory: 87kB
-   Buffers: shared hit=3321
-   ->  Nested Loop  (cost=535.35..1565.87 rows=1 width=172) (actual time=9.347..10.996 rows=316 loops=1)
-         Buffers: shared hit=3321
-         ->  Nested Loop  (cost=535.21..1565.71 rows=1 width=100) (actual time=9.335..10.702 rows=316 loops=1)
-               Buffers: shared hit=2689
-               ->  Nested Loop  (cost=534.92..1563.69 rows=1 width=82) (actual time=9.326..9.996 rows=316 loops=1)
-                     Buffers: shared hit=1741
-                     ->  Hash Right Join  (cost=534.64..1562.38 rows=1 width=20) (actual time=9.307..9.387 rows=316 loops=1)
+   Sort Method: quicksort  Memory: 85kB
+   Buffers: shared hit=3329
+   ->  Nested Loop  (cost=537.95..1568.29 rows=1 width=172) (actual time=11.192..12.844 rows=317.00 loops=1)
+         Buffers: shared hit=3329
+         ->  Nested Loop  (cost=537.81..1568.13 rows=1 width=100) (actual time=11.149..12.422 rows=317.00 loops=1)
+               Buffers: shared hit=2695
+               ->  Nested Loop  (cost=537.52..1566.22 rows=1 width=82) (actual time=11.139..11.799 rows=317.00 loops=1)
+                     Buffers: shared hit=1744
+                     ->  Hash Right Join  (cost=537.24..1564.99 rows=1 width=20) (actual time=11.115..11.251 rows=317.00 loops=1)
                            Hash Cond: (p.reg_id = r.reg_id)
                            Filter: (p.payment_id IS NULL)
                            Rows Removed by Filter: 971
                            Buffers: shared hit=793
-                           ->  Seq Scan on payment p  (cost=0.00..885.78 rows=54078 width=8) (actual time=0.007..4.711 rows=54078 loops=1)
+                           ->  Seq Scan on payment p  (cost=0.00..885.78 rows=54078 width=8) (actual time=0.006..4.637 rows=54078.00 loops=1)
                                  Filter: (paid_at IS NOT NULL)
                                  Buffers: shared hit=345
-                           ->  Hash  (cost=519.61..519.61 rows=1202 width=20) (actual time=1.342..1.344 rows=1287 loops=1)
+                           ->  Hash  (cost=521.14..521.14 rows=1288 width=20) (actual time=0.779..0.781 rows=1288.00 loops=1)
                                  Buckets: 2048  Batches: 1  Memory Usage: 87kB
                                  Buffers: shared hit=448
-                                 ->  Bitmap Heap Scan on registrations r  (cost=30.59..519.61 rows=1202 width=20) (actual time=0.378..1.190 rows=1287 loops=1)
+                                 ->  Bitmap Heap Scan on registrations r  (cost=31.04..521.14 rows=1288 width=20) (actual time=0.114..0.636 rows=1288.00 loops=1)
                                        Recheck Cond: ((status)::text = 'active'::text)
                                        Heap Blocks: exact=443
                                        Buffers: shared hit=448
-                                       ->  Bitmap Index Scan on registrations_active_slot  (cost=0.00..30.29 rows=1202 width=0) (actual time=0.128..0.128 rows=1287 loops=1)
+                                       ->  Bitmap Index Scan on registrations_active_slot  (cost=0.00..30.72 rows=1288 width=0) (actual time=0.060..0.060 rows=1288.00 loops=1)
+                                             Index Searches: 1
                                              Buffers: shared hit=5
-                     ->  Index Scan using candidates_pkey on candidates cand  (cost=0.29..1.30 rows=1 width=66) (actual time=0.002..0.002 rows=1 loops=316)
+                     ->  Index Scan using candidates_pkey on candidates cand  (cost=0.29..1.24 rows=1 width=66) (actual time=0.001..0.001 rows=1.00 loops=317)
                            Index Cond: (candidate_id = r.candidate_id)
-                           Buffers: shared hit=948
-               ->  Index Scan using slot_category_uq on time_slot s  (cost=0.29..2.02 rows=1 width=26) (actual time=0.002..0.002 rows=1 loops=316)
+                           Index Searches: 317
+                           Buffers: shared hit=951
+               ->  Index Scan using slot_category_uq on time_slot s  (cost=0.29..1.91 rows=1 width=26) (actual time=0.002..0.002 rows=1.00 loops=317)
                      Index Cond: (slot_id = r.slot_id)
-                     Buffers: shared hit=948
-         ->  Index Scan using examination_center_pkey on examination_center ec  (cost=0.14..0.16 rows=1 width=60) (actual time=0.000..0.000 rows=1 loops=316)
+                     Index Searches: 317
+                     Buffers: shared hit=951
+         ->  Index Scan using examination_center_pkey on examination_center ec  (cost=0.14..0.16 rows=1 width=60) (actual time=0.000..0.000 rows=1.00 loops=317)
                Index Cond: (center_id = s.center_id)
-               Buffers: shared hit=632
+               Index Searches: 317
+               Buffers: shared hit=634
  Planning:
-   Buffers: shared hit=51
- Planning Time: 0.494 ms
- Execution Time: 11.290 ms
-(40 rows)
+   Buffers: shared hit=55
+ Planning Time: 0.659 ms
+ Execution Time: 13.140 ms
+(44 rows)
 
