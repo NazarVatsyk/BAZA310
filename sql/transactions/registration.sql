@@ -6,17 +6,26 @@ WHERE slot_id = 18415
 FOR UPDATE;
 
 WITH new_slot AS (
-    SELECT slot_id, starts_at, category_code
+    SELECT slot_id, starts_at
     FROM exams.time_slot
     WHERE slot_id = 18415 AND capacity > 0
+), category AS(
+    SELECT category_code
+    FROM exams.time_slot
+    WHERE slot_id = (SELECT slot_id FROM new_slot)
+), valid_age AS(
+    SELECT 1
+    FROM exams.candidates c
+    JOIN exams.category k ON k.code = (SELECT category_code FROM category)
+    WHERE c.candidate_id = 1
+      AND c.age >= k.min_age
 ), month_count AS (
     SELECT COUNT(*) AS n_reg
     FROM exams.registrations
     WHERE candidate_id = 1
-      AND registered_at >= timestamptz '2026-12-01'
-      AND registered_at <  timestamptz '2027-01-01'
+      AND date_trunc('month', registered_at) = date_trunc('month', current_date)
 ), too_close AS (
-    SELECT COUNT(*) AS n_close
+    SELECT 1
     FROM exams.registrations r
     JOIN exams.time_slot t ON t.slot_id = r.slot_id
     CROSS JOIN new_slot n
@@ -27,13 +36,11 @@ WITH new_slot AS (
 ), upd AS (
     UPDATE exams.time_slot ts
     SET capacity = ts.capacity - 1
-    FROM new_slot n, exams.candidates c, exams.category k
+    FROM new_slot n
     WHERE ts.slot_id = n.slot_id
-      AND c.candidate_id = 1
-      AND k.code = n.category_code
-      AND c.age >= k.min_age
-      AND (SELECT n_reg FROM month_count) <= 4
-      AND (SELECT n_close FROM too_close) = 0
+      AND (SELECT n_reg FROM month_count) < 4
+      AND NOT EXISTS (SELECT 1 FROM too_close)
+      AND EXISTS(SELECT 1 FROM valid_age)
     RETURNING ts.slot_id
 )
 INSERT INTO exams.registrations

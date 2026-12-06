@@ -10,7 +10,8 @@ WITH reg AS (
            t.category_code, t.exam_type,
            (t.starts_at AT TIME ZONE 'Europe/Kyiv')::date AS exam_date
     FROM exams.registrations r
-    JOIN exams.time_slot t ON t.slot_id = r.slot_id
+    JOIN exams.time_slot t
+        ON t.slot_id = r.slot_id
     WHERE r.reg_id = 57236
       AND r.status = 'active'
 ), medical AS (
@@ -21,10 +22,10 @@ WITH reg AS (
 ), training AS (
     SELECT 1
     FROM exams.training_certificate c
-    JOIN reg ON reg.candidate_id = c.candidate_id
-    WHERE c.category_code = reg.category_code
-      AND c.kind = reg.exam_type
-      AND reg.exam_date BETWEEN c.issued_at AND c.valid_until
+    JOIN reg ON reg.candidate_id = c.candidate_id AND reg.category_code = c.category_code
+    WHERE reg.exam_type = 'theory'
+       OR (c.kind = 'practice'
+           AND reg.exam_date BETWEEN c.issued_at AND c.valid_until)
 ), paid AS (
     SELECT 1
     FROM exams.payment

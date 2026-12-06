@@ -93,8 +93,7 @@ CREATE TABLE exams.payment(
     payment_id integer PRIMARY KEY,
     reg_id integer NOT NULL
         CONSTRAINT reg_id_fk REFERENCES exams.registrations(reg_id),
-    amount numeric NOT NULL
-        CONSTRAINT amount_nonnegative CHECK(amount>0),
+    amount numeric NOT NULL,
     paid_at timestamptz
 );
 

@@ -16,18 +16,20 @@ WITH target AS (
     JOIN exams.time_slot t ON t.slot_id = r.slot_id
     WHERE r.reg_id = 57236
       AND r.status = 'active'
-      AND t.starts_at > now()
-), del_payment AS (
-    DELETE FROM exams.payment
+      AND t.starts_at > now() + interval '2 hour'
+), return_payment AS (
+    UPDATE exams.payment
+    SET amount = -1*amount
     WHERE reg_id IN (SELECT reg_id FROM target)
-    RETURNING reg_id
-), del_reg AS (
-    DELETE FROM exams.registrations
+    RETURNING reg_id, amount
+), upd_reg AS (
+    UPDATE exams.registrations
+    SET status = 'cancelled'
     WHERE reg_id IN (SELECT reg_id FROM target)
     RETURNING slot_id
 )
 UPDATE exams.time_slot
 SET capacity = capacity + 1
-WHERE slot_id IN (SELECT slot_id FROM del_reg);
+WHERE slot_id IN (SELECT slot_id FROM upd_reg);
 
 COMMIT;
