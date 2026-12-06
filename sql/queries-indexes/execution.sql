@@ -1,7 +1,7 @@
 SET timezone = 'UTC';
 ANALYZE;
 
-\echo '=== Індекси'
+\echo '=== Indexes'
 SELECT indexrelname, pg_relation_size(indexrelid) AS bytes
 FROM pg_stat_user_indexes
 WHERE schemaname = 'exams'
