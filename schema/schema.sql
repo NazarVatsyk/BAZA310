@@ -56,7 +56,8 @@ CREATE TABLE exams.time_slot(
     duration integer
         CONSTRAINT exam_duration CHECK(duration IN (30,60)),
     capacity integer
-        CONSTRAINT capacity_nonnegative CHECK(capacity>=0)
+        CONSTRAINT capacity_nonnegative CHECK(capacity>=0),
+    CONSTRAINT slot_category_uq UNIQUE (slot_id, category_code)
 );
 
 CREATE TABLE exams.registrations(
@@ -113,7 +114,6 @@ CREATE TABLE exams.examiner_availability(
         CONSTRAINT slot_id_fk REFERENCES exams.time_slot (slot_id),
     examiner_id integer
         CONSTRAINT examiner_id_fk REFERENCES exams.examiners (examiner_id),
-    PRIMARY KEY (slot_id, examiner_id),
     category_code varchar NOT NULL,
     PRIMARY KEY (slot_id, examiner_id),
     CONSTRAINT avail_slot_cat_fk FOREIGN KEY (slot_id, category_code)
