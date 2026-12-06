@@ -59,7 +59,7 @@ WHERE r.slot_id = 900001;
 --   0. A: SET application_name = 'baza_A';   B: SET application_name = 'baza_B';
 --   1. A: BEGIN; book.sql for 900001 up to and including the CTE, no COMMIT
 --   2. B: BEGIN; then only the SELECT ... FOR UPDATE of book.sql for 900002 -> waits. Do NOT run the CTE yet.
---   3. O: run observe.sql -> B has wait_event_type = Lock, blocker_pids = A's pid. Take a screenshot.
+--   3. O: run observe.sql -> B has wait_event_type = Lock, A has state = idle in transaction.
 --   4. A: COMMIT;
 --   5. The waiting SELECT of B finishes. Now run the rest of book.sql for 900002. B: COMMIT;
 -- Assertion SQL:
